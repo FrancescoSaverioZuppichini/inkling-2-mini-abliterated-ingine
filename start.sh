@@ -7,7 +7,8 @@
 # All three: the DSpark drafter, and conversations parked in host RAM when another one runs.
 #   ./start.sh <Inkling-2-Mini folder> [more ingine-serve flags; use --dense / --kv-cache (not --dense-fp8 /
 #   --kv-fp8) to change the profile's formats, and MAX_CTX for the context]
-# Environment: PORT (8003), MAX_CTX (512000: the 24 GB cards hold 524,288 but keep ~150 MiB of headroom), BIN.
+# Environment: PORT (8003), MAX_CTX (512000: the 24 GB cards hold 524,288 but keep ~150 MiB of headroom), BIN,
+#   ABLATION (ablation/inkling-2-mini-abliterated.safetensors: the abliterated model; empty serves the original).
 set -euo pipefail
 MODEL=${1:?usage: ./start.sh <Inkling-2-Mini folder> [more ingine-serve flags]}
 shift
@@ -25,5 +26,8 @@ case "$cc" in
     exit 1 ;;
 esac
 BIN=${BIN:-$ROOT/native/$BUILD/apps/serve/ingine-serve}
+ABLATION=${ABLATION-$ROOT/ablation/inkling-2-mini-abliterated.safetensors}
+ABL=()
+[ -n "$ABLATION" ] && ABL=(--ablation "$ABLATION")
 exec "$BIN" --engine --model-dir "$MODEL" --port "${PORT:-8003}" --max-ctx "${MAX_CTX:-512000}" \
-  --spec --spec-threshold 0.8 "${PROFILE[@]}" "$@"
+  --spec --spec-threshold 0.8 "${ABL[@]}" "${PROFILE[@]}" "$@"
